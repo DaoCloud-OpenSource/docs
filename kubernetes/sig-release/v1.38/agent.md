@@ -92,7 +92,7 @@ KEP-5972 把调度、初始化和执行解耦：Pod 先调度好、初始化好�
 
 - **能力**：通过同一个 `/dynamic` 子资源，动态添加或移除 `emptyDir`、`configMap`、`secret`、`projected` 和 OCI `image` 卷，不需要重建 Pod。
 - **门控**：`DynamicNodeLocalEphemeralVolumes`。
-- **限制**：新加的卷需要由通过动态容器新加入的容器挂载。可变 mount 或者理解为动态 volume 的功能计划在后续版本支持。
+- **限制**：新加的卷需要由通过动态容器新加入的容器挂载。v1.38 首个 Alpha 不支持修改已有容器的 `volumeMounts`；这项可变 mount 能力计划在后续版本支持。
 
 几种卷的典型用法：`emptyDir` 做会话的工作目录，`secret` 或 `projected` 放本次会话的凭据和配置，`image` 卷把打包成 OCI 镜像的工具或技能以只读方式挂进来。
 
