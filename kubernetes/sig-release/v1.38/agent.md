@@ -151,7 +151,7 @@ spec:
 Coding Agent 经常需要在沙箱里构建镜像、跑测试容器，以前往往只能给 `privileged: true`。
 
 - **非特权容器可写 cgroup（KEP-5474，`CgroupOptions`）**：在 cgroup v2 节点上，设置 `securityContext.cgroupOptions.mountMode: ReadWrite` 后，非特权容器可以管理自己的 cgroup 子树。内核的 `nsdelegate` 挂载选项保证它只能管自己的子树。调度器只会把这类 Pod 放到 `status.declaredFeatures` 中包含 `CgroupOptions` 的节点上。
-- **可选择是否隔离 cgroup namespace（KEP-5714，`CgroupNamespacesSupport`）**：容器级新增 `hostCgroupNamespace` 字段。为 `false` 时为容器创建以自身 cgroup 为根的新 cgroup namespace，为 `true` 时共享主机的 cgroup namespace，不设置则由运行时决定。这让特权 Pod（比如 BuildKit）也能隔离 cgroup namespace，嵌套容器的资源统计和限制更准确。
+- **可选择是否隔离 cgroup namespace（KEP-5714，`CgroupNamespacesSupport`）**：容器级新增 `hostCgroupNamespace` 字段。为 `false` 时为容器创建以自身 cgroup 为根的新 cgroup namespace，为 `true` 时共享主机的 cgroup namespace，不设置则由运行时决定。这让特权 Pod（比如 BuildKit）也能隔离 cgroup namespace，嵌套容器的资源统计和限制更准确。注意：使用 user namespaces（`hostUsers: false`）的 Pod 不能设为 `true`；与 `securityContext.cgroupOptions.mountMode: ReadWrite` 同用时，除非容器是特权容器，否则也不能设为 `true`。
 
 Substrate 现在就把每个 Actor 放在 Worker Pod 的子 cgroup 里，KEP-5474 让这个方案更原生。
 
