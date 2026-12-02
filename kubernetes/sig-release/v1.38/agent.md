@@ -17,6 +17,7 @@ Agent 工作负载和传统在线服务很不一样：一次会话、一次工�
 ## 目录
 
 - 一张表看重点
+- Agent 生态与平台挑战
 - 一、Pod 成为可复用的执行环境
 - 二、隔离：让不可信代码跑得更放心
 - 三、身份与信任：Agent 调用工具和模型时“我是谁”
@@ -41,7 +42,34 @@ Agent 工作负载和传统在线服务很不一样：一次会话、一次工�
 | Agent 删不掉的平台护栏 | 基于清单文件的准入配置 | [5793](https://kep.k8s.io/5793) | Beta |
 | 沙箱高频创建销毁，控制器要扛得住 | WatchList；服务端分片 List/Watch | [3157](https://kep.k8s.io/3157)、[5866](https://kep.k8s.io/5866) | GA；Beta |
 
+## Agent 生态与平台挑战
+
+Agent 基础设施正在形成不同层次的组合，而不是由一个项目解决所有问题：
+
+- **生命周期**：[Agent Sandbox](https://github.com/kubernetes-sigs/agent-sandbox) 提供 Sandbox、SandboxTemplate、SandboxWarmPool 和 SandboxClaim，以 Pod 为基础管理沙箱的创建、预热和认领。
+- **密度与状态**：[Agent Substrate](https://github.com/agent-substrate/substrate) 让会话以 Actor 而非 Pod 为单位运行，由预热的 Worker Pod 承载；高频 Actor 状态放在 PostgreSQL，而不进入 etcd。
+- **策略与治理**：[OpenShell](https://github.com/ai-openshell/openshell) 在 Agent 进程之外执行策略，控制文件、进程、网络和凭证访问。
+- **日常运维**：[OpenKruise Agents](https://github.com/openkruise/agents) 探索 Recreate、CheckpointRestore 等升级策略，关注休眠沙箱的升级和状态保留。
+- **隔离**：gVisor 使用用户态内核，KubeVirt 使用独立的 guest 内核，两者都可以作为构建沙箱隔离边界的选择。
+
+实际方案通常需要组合多层能力，例如 Agent Sandbox 管生命周期、gVisor 提供隔离，再由网关或 OpenShell 管理策略。CNCF 的 [Distributed Agentic Systems（DAS）倡议](https://github.com/cncf/toc/issues/1746)也在整理厂商中立的参考模式。
+
+Agent 不只是另一种微服务。传统微服务常以无状态副本、短请求和廉价重试为前提；Agent 会话可能带有记忆和身份，大部分时间等待模型或工具，中断可能丢失任务，重试也可能重复执行昂贵操作。进程没有报错、探针健康或 CPU 利用率低，并不意味着任务结果正确。
+
+这些差异给平台带来六类挑战：
+
+1. **冷启动**：调度、拉取镜像和初始化会增加会话或工具调用的延迟；预热池可以降低等待时间，但也增加空闲成本。
+2. **密度与空闲**：会话大部分时间可能处于等待状态；每个会话一个 Pod 时，节点密度、子网 IP 和控制面容量都会成为约束。Maintainer Summit 议题以 90%–95% 以上的空闲时间、每台主机 500–1000 个以上微沙箱作为需求背景，而不是 Kubernetes 的现有性能保证。
+3. **状态与升级**：沙箱的工作区、安装的包和记忆可能位于容器可写层；更新镜像需要重建容器，如何保留、快照和恢复状态尤其重要。
+4. **不可信代码隔离**：模型生成的代码应按不可信代码处理，而构建镜像和运行测试容器又需要在隔离与功能之间权衡。
+5. **身份、凭证与审计**：风险不仅来自隔离边界，还来自授予的凭证、网络和工具能力；应按需授权、限制出站访问并按会话审计。
+6. **控制面压力**：沙箱高频创建和销毁产生的对象写入与 watch 事件会压在 API Server、etcd 和控制器上。
+
+[CNCF Maintainer Summit 的讨论](https://github.com/cncf/maintainer-summit/discussions/126)提出一种两级控制方向：Kubernetes 管理放置、资源预算和安全边界，框架在其内处理高频操作。讨论尚无定论，但 v1.38 的一些底层原语与这一方向相关。
+
 ## 一、Pod 成为可复用的执行环境
+
+Pod 创建后并非所有内容都不可改变：临时容器支持向运行中的 Pod 加入调试容器，原地调整可以修改资源，容器重启规则支持按策略重启。Pod 级资源为整个 Pod 提供预算；动态容器则进一步允许在预热好的 Pod 中增删主容器。这些能力各有适用范围，并不意味着 Pod 的所有字段都可变。
 
 ### 1. 动态容器（KEP-5972，Alpha）
 
@@ -62,6 +90,8 @@ Agent 工作负载和传统在线服务很不一样：一次会话、一次工�
 同一个 Pod 里的容器默认共享网络和 IPC 命名空间；`pods/dynamic` 本身不会为每个容器建立租户隔离边界。
 
 **安全与准入提醒**：自定义 webhook 或准入策略若只匹配 `pods`，不会自动匹配 `pods/dynamic`。v1.38 的 fail-closed 准入检查会在某个控制器或策略本来会处理普通 Pod 创建/更新、却没有覆盖动态子资源时拒绝该动态请求，而不是让它绕过校验；仍应显式更新匹配规则，并验证 namespace、object selector 等条件下的行为。
+
+生态中也有不同的探索：OpenKruise Agents 计划通过临时 installer 容器替换 Pod 中的 harness；这与 Kubernetes 动态容器的实现和适用条件并不相同。
 
 ### 2. 动态 node-local 临时卷（KEP-6395，Alpha）
 
@@ -140,6 +170,8 @@ Coding Agent 经常需要在沙箱里构建镜像、跑测试容器，以前往�
 - **非特权容器可写 cgroup（KEP-5474，`CgroupOptions`）**：在 cgroup v2 节点上，设置 `securityContext.cgroupOptions.mountMode: ReadWrite` 后，非特权容器可以管理自己的 cgroup 子树。内核的 `nsdelegate` 挂载选项保证它只能管自己的子树。调度器只会把这类 Pod 放到 `status.declaredFeatures` 中包含 `CgroupOptions` 的节点上。
 - **可选择是否隔离 cgroup namespace（KEP-5714，`CgroupNamespacesSupport`）**：容器级新增 `hostCgroupNamespace` 字段。为 `false` 时为容器创建以自身 cgroup 为根的新 cgroup namespace，为 `true` 时共享主机的 cgroup namespace，不设置则由运行时决定。这让特权 Pod（比如 BuildKit）也能隔离 cgroup namespace，嵌套容器的资源统计和限制更准确。注意：使用 user namespaces 的 Pod 不能设为 `true`；与 `cgroupOptions.mountMode: ReadWrite` 同时使用时，除非容器是特权容器，否则也不能设为 `true`。
 
+Agent Substrate 将 Actor 放在 Worker Pod 的子 cgroup 中；可写 cgroup 为这类资源管理方式提供了原生能力。
+
 再加上 v1.36 GA 的 user namespaces 和 v1.37 进入 Beta 的 Rootless kubelet，“为了跑嵌套容器而开 privileged”的场景会越来越少。
 
 ## 三、身份与信任：Agent 调用工具和模型时“我是谁”
@@ -152,6 +184,7 @@ Agent 要调用工具服务（比如集群内的 MCP Server）、模型网关、
 另外，v1.38 在后量子密码方向也有进展：Pod 证书可以请求使用 ML-DSA 算法签名（Beta，`PodCertificateMLDSA`）；CertificateSigningRequest 支持 ML-DSA 密钥签名的 PKCS#10 请求（`CertificateSigningRequestMLDSA`）；ServiceAccount token 也可以用 ML-DSA 密钥签发（`ServiceAccountTokenMLDSA`）。这些是独立的能力和门控，不会自动把集群现有证书或 token 的签名算法切换为 ML-DSA。
 
 一个容易忽略的点：沙箱默认不应该拿到访问集群 API 的凭据。agent-sandbox 控制器创建沙箱 Pod 时，如果没有显式设置 `automountServiceAccountToken`，会将其设为 `false`；自己搭平台时也建议这样做。
+对于需要访问外部服务的会话，还可以考虑不把长期凭证放进沙箱，而由受控的出口网关按策略注入凭证；网关本身仍需实施最小权限和审计。
 
 ## 四、Agent 操作集群时的权限与护栏
 
@@ -204,6 +237,7 @@ v1.38 中 KEP-4006 进入 GA，`AuthorizePodWebsocketUpgradeCreatePermission` �
 - **WatchList（KEP-3157）GA**：informer 通过流式 watch 获取初始数据，不再依赖分页 LIST，降低 kube-apiserver 的内存峰值。
 - **服务端分片 List/Watch（KEP-5866，Beta）**：控制器副本只订阅自己负责的分片，由 API Server 在源头过滤，沙箱控制器这类高事件量的控制器可以真正水平扩展。
 - **managedFields opt-out（KEP-5958，Alpha）**：客户端可以选择不接收 `metadata.managedFields`，减少传输和反序列化开销。
+- **其他 Alpha 方向**：慢 watch 流暂停与恢复（[KEP-6268](https://kep.k8s.io/6268)）、etcd 对象压缩（[KEP-6264](https://kep.k8s.io/6264)）、kube-apiserver 加权负载均衡（[KEP-6315](https://kep.k8s.io/6315)）和控制器 Leader Election 恢复（[KEP-6361](https://kep.k8s.io/6361)）。
 - **CRI List 流式接口（KEP-5825，Beta，`CRIListStreaming`）**：单节点有上万个容器时，CRI 的 List 响应可能超过 16 MB 的 gRPC 消息上限；新的流式 RPC 逐条返回结果。它解除单条响应的消息大小限制，但 kubelet 目前仍会收集结果，因此不等于降低 kubelet 的整体内存占用；高密度沙箱节点值得关注。
 
 ## 试用与升级注意
@@ -240,3 +274,9 @@ v1.38 中 KEP-4006 进入 GA，`AuthorizePodWebsocketUpgradeCreatePermission` �
 20. Pod 证书支持 ML-DSA（kubernetes/kubernetes#142108）<https://github.com/kubernetes/kubernetes/pull/142108>
 21. CertificateSigningRequest 支持 ML-DSA（kubernetes/kubernetes#142196）<https://github.com/kubernetes/kubernetes/pull/142196>
 22. ServiceAccount token 支持 ML-DSA（kubernetes/kubernetes#142397）<https://github.com/kubernetes/kubernetes/pull/142397>
+23. Agent Substrate <https://github.com/agent-substrate/substrate>
+24. OpenShell <https://github.com/ai-openshell/openshell>
+25. OpenKruise Agents <https://github.com/openkruise/agents>
+26. CNCF Distributed Agentic Systems 倡议 <https://github.com/cncf/toc/issues/1746>
+27. Kubernetes v1.38 发布日程 <https://github.com/kubernetes/sig-release/blob/master/releases/release-1.38/README.md>
+28. CNCF Maintainer Summit：Agent 工作负载与 Pod、Node 边界 <https://github.com/cncf/maintainer-summit/discussions/126>
