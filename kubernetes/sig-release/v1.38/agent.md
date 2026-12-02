@@ -221,6 +221,16 @@ Agent 沙箱的创建和删除频率远高于传统在线服务，压力最终�
 
 ## 结语
 
+借这篇文章，也同步一下 DaoCloud 开源团队最近（v1.38 开发周期）在 AI 基础设施方向的几个进展：
+
+- MatrixHub 进入 CNCF Sandbox：MatrixHub 是一个开源、可私有化部署的 AI 模型仓库，可以作为 Hugging Face 的企业内网替代，为 vLLM、SGLang 等推理引擎加速模型分发。
+- vLLM：周仁爽和冷荣富成为 reviewer，其中仁爽在 LoRA 方向做了很多工作。此前我们已有两位 committer 蒋兴彦和王昱奇，在 pooling 和多模态方向贡献很多；兴彦刚刚在 KCD 杭州分享了 vLLM + GLM 的实践。
+- vLLM Semantic Router：吴慧锋成为 Core Maintainer。
+- Kubernetes：徐俊杰成为 SIG Scheduling Reviewer。
+- llm-d：社区新增了多位来自 DaoCloud 的 member。
+
+从模型分发、推理引擎到调度，我们会继续在上游投入，也欢迎大家一起参与这些项目。
+
 在 Kubernetes 上承载 Agent，已经成为社区最重要的话题之一。v1.38 将于 12 月 16 日正式发布，除了本文介绍的内容，还有更多有趣的功能，欢迎关注 Kubernetes 社区博客、CNCF 公众号和「道客船长」公众号。如果你有 Agent 相关的需求，也希望反馈到社区，一起创造 Agent 时代的云原生标准。
 
 ## 参考
