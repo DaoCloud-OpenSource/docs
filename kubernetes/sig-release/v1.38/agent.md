@@ -202,9 +202,9 @@ v1.38 中 KEP-4006 进入 GA，`AuthorizePodWebsocketUpgradeCreatePermission` �
 - SubjectAccessReview 相关 API 都扩展了条件，用户可以通过 `kubectl auth can-i` 看到自己受哪些限制；新增的 `AuthorizationConditionsReview` API 供树外授权器计算条件。
 - 门控为 `ConditionalAuthorization`，需要通过 AuthorizationConfiguration 配置支持条件的 webhook 授权器，并启用 `AuthorizationConditionsEnforcer` 准入控制器。它只适用于会进入准入阶段的请求（例如 create、update、patch、delete 和 connect），不是对所有读取请求追加字段级限制。
 
-#### d) 基于清单文件的准入配置（KEP-5793，Beta）
+#### d) 基于清单文件的准入配置（KEP-5793，v1.37 起 Beta）
 
-- kube-apiserver 启动时从清单目录（准入配置中的 `staticManifestsDir`）加载准入 webhook 和策略（ValidatingAdmissionPolicy 等），并在运行时监视文件变化。门控为 `ManifestBasedAdmissionControlConfig`。
+- kube-apiserver 启动时从清单目录（准入配置中的 `staticManifestsDir`）加载准入 webhook 和策略（ValidatingAdmissionPolicy 等），并在运行时监视文件变化。门控为 `ManifestBasedAdmissionControlConfig`，v1.37 进入 Beta 后默认开启。
 - 这些策略在 API Server 开始处理请求之前就已生效，不能通过 Kubernetes API 修改或绕过。即使某个 Agent 拿到了较大的权限，也删不掉“禁止特权容器”“禁止 hostPath”这类底线策略。
 - v1.38 为 MutatingAdmissionWebhook 增加了 `staticOrder` 字段，决定清单中的变更 webhook 和通过 API 注册的 webhook 谁先执行：`StaticFirst`（默认）、`StaticLast` 或 `ByName`。这个字段只存在于本地准入配置文件里，降级到 v1.37 或更早版本前需要删掉，否则 kube-apiserver 无法启动。
 
