@@ -1,6 +1,6 @@
-# Kubernetes v1.38 Agent 视角解读：Pod 成为可复用的执行环境，沙箱隔离与权限护栏再进一步
+# Kubernetes v1.38 本周发布：Agent 正在成为一等公民
 
-Kubernetes v1.38 预计在 2026 年 12 月 16 日发布。该版本有不少和 Agent 相关的变化：可以在运行中的 Pod 里动态增删容器（Dynamic Containers，Alpha），沙箱隔离、工作负载身份和权限控制都有一些相关的更新。
+Kubernetes v1.38 预计在 2026 年 12 月 16 日发布（通常是当天晚上或者次日凌晨）。该版本有不少和 Agent 相关的变化：可以在运行中的 Pod 里动态增删容器（Dynamic Containers，Alpha），沙箱隔离、工作负载身份和权限控制都有一些相关的更新。
 
 这个话题我最近也在 KCD 杭州的主会场做了分享：《从 agent-sandbox 1.0 到 Dynamic Containers：Agent 正在成为 K8s 一等公民》，录像已发布在 [Bilibili](https://www.bilibili.com/video/BV1UekozeEU8/)，可以配合本文一起看。
 
