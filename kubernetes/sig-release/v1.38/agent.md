@@ -246,3 +246,4 @@ Agent 沙箱的创建和删除频率远高于传统在线服务，压力最终�
 9. OpenKruise Agents <https://github.com/openkruise/agents>
 10. Kubernetes v1.38 发布日程 <https://github.com/kubernetes/sig-release/blob/master/releases/release-1.38/README.md>
 11. CNCF TOC DAS（Distributed Agentic Systems）倡议 <https://github.com/cncf/toc/issues/1746>
+12. KCD 杭州演讲录像《从 agent-sandbox 1.0 到 Dynamic Containers：Agent 正在成为 K8s 一等公民》 <https://www.bilibili.com/video/BV1UekozeEU8/>
