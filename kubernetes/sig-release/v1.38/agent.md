@@ -164,7 +164,7 @@ Agent 要调用工具服务（比如集群内的 MCP Server）、模型网关、
 - **`kubernetes.io/service-serving` 签名者（`KubeServingCertificatesSigner`）**：自动为 Pod 签发服务端证书。证书的 DNS SAN 可以是 Pod 自己的 FQDN，也可以是它引用的 Service 的 FQDN。集群内的工具服务因此可以直接拿到被集群广泛信任的服务端证书。
 - **`KubeAPIServerWorkloadsTrust`**：可以选择用集群级的 ClusterTrustBundle 作为 Pod 内 kube-apiserver 服务端证书的信任来源，而不是依赖分发到每个命名空间的 ConfigMap。
 
-另外，v1.38 在后量子密码方向也有进展：Pod 证书可以请求使用 ML-DSA 算法签名（Beta，`PodCertificateMLDSA`）；CertificateSigningRequest 支持 ML-DSA 密钥签名的 PKCS#10 请求（`CertificateSigningRequestMLDSA`）；ServiceAccount token 也可以用 ML-DSA 密钥签发（`ServiceAccountTokenMLDSA`）。这些是独立的能力和门控，不会自动把集群现有证书或 token 的签名算法切换为 ML-DSA。
+另外，v1.38 在后量子密码方向也有进展，新增三个 Beta 门控：Pod 证书可以请求使用 ML-DSA 算法签名（`PodCertificateMLDSA`）；CertificateSigningRequest 支持 ML-DSA 密钥签名的 PKCS#10 请求（`CertificateSigningRequestMLDSA`）；ServiceAccount token 也可以用 ML-DSA 密钥签发（`ServiceAccountTokenMLDSA`）。这些是独立的能力和门控，不会自动把集群现有证书或 token 的签名算法切换为 ML-DSA。
 
 身份的另一面是“不该有的凭证不要给”。沙箱默认不应该拿到访问集群 API 的凭据：agent-sandbox 控制器创建沙箱 Pod 时，如果没有显式设置 `automountServiceAccountToken`，会将其设为 `false`；自己搭平台时也建议这样做。这和 OpenShell、Substrate“凭证不进沙箱、由出口网关注入”的思路是一致的。
 
