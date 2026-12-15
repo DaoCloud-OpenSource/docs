@@ -13,10 +13,9 @@ Kueue 是一个 kubernetes 原生系统，用于管理 quotas 以及 jobs 如何
 
 ## APIs
 
-以下 YAML 示例以 Kueue v0.19.7 为准，使用其仍提供的 `kueue.x-k8s.io/v1beta1` API。
-部署示例前，请先按 [v0.19 安装文档](https://kueue.sigs.k8s.io/v0.19/docs/installation/)安装 Kueue。
-[Kueue v0.20.0](https://github.com/kubernetes-sigs/kueue/releases/tag/v0.20.0) 已停止提供此版本；
-使用 v0.20.0 及更新版本时，请参考[当前官方文档](https://kueue.sigs.k8s.io/docs/)。
+以下 YAML 示例使用 `kueue.x-k8s.io/v1beta2` API（Kueue v0.15 起提供）。
+旧的 `v1beta1` 自 v0.20 起不再提供，v0.21 起已从 CRD 中移除。
+部署示例前，请先按[安装文档](https://kueue.sigs.k8s.io/docs/getting-started/installation/)安装 Kueue。
 
 ![Scenario 1](images/20230714105043.png)
 
@@ -25,7 +24,7 @@ Resource Flavor 可以表示多个资源（异构或同构），并且允许你�
 
 - 例子
     ```
-    apiVersion: kueue.x-k8s.io/v1beta1
+    apiVersion: kueue.x-k8s.io/v1beta2
     kind: ResourceFlavor
     metadata:
         name: "spot"
@@ -41,7 +40,7 @@ Resource Flavor 可以表示多个资源（异构或同构），并且允许你�
     如果资源是同构的,就可以创建 Empty ResourceFlavor：
 
     ```
-    apiVersion: kueue.x-k8s.io/v1beta1
+    apiVersion: kueue.x-k8s.io/v1beta2
     kind: ResourceFlavor
     metadata:
         name: default-flavor
@@ -52,7 +51,7 @@ Cluster Queue 用于管理资源（Resource Flavor），定义使用限制和公
 
 - 例子
     ```
-    apiVersion: kueue.x-k8s.io/v1beta1
+    apiVersion: kueue.x-k8s.io/v1beta2
     kind: ClusterQueue
     metadata:
         name: "cluster-queue"
@@ -81,7 +80,7 @@ Cluster Queue 用于管理资源（Resource Flavor），定义使用限制和公
     - 可以设置 Resource Groups 将资源分成多类
 
         ```
-        apiVersion: kueue.x-k8s.io/v1beta1
+        apiVersion: kueue.x-k8s.io/v1beta2
         kind: ClusterQueue
         metadata:
             name: "cluster-queue"
@@ -124,7 +123,7 @@ Local Queue 是一个在 namespace 下的queue。它只能在一个 namespace �
 - 例子：
   
     ```
-    apiVersion: kueue.x-k8s.io/v1beta1
+    apiVersion: kueue.x-k8s.io/v1beta2
     kind: LocalQueue
     metadata:
         namespace: team-a 
@@ -147,7 +146,7 @@ Workload 是一个应用，它会运行到完成。它是 Kueue 中 admission �
 
 - 例子：
     ```
-    apiVersion: kueue.x-k8s.io/v1beta1
+    apiVersion: kueue.x-k8s.io/v1beta2
     kind: Workload
     metadata:
         name: sample-job
@@ -188,7 +187,7 @@ Workload 是一个应用，它会运行到完成。它是 Kueue 中 admission �
   ```
   ...
   spec:
-    cohort: all-teams
+    cohortName: all-teams
     resourceGroups:
     - coveredResources: ["cpu"]
       flavors:
@@ -202,12 +201,12 @@ Workload 是一个应用，它会运行到完成。它是 Kueue 中 admission �
 ### 2. 优先级和抢占
 - **Case 1**: 有两个 ClusterQueue (team-a-cq & team-b-cq) 在同一个 cohort, yaml 中设置了 `borrowingLimit`
   ```
-  apiVersion: kueue.x-k8s.io/v1beta1
+  apiVersion: kueue.x-k8s.io/v1beta2
   kind: ClusterQueue
   metadata:
     name: team-a-cq
   spec:
-    cohort: all-teams
+    cohortName: all-teams
     resourceGroups:
     - coveredResources: ["cpu"]
       flavors:
@@ -234,12 +233,12 @@ Workload 是一个应用，它会运行到完成。它是 Kueue 中 admission �
 - **Case 2**: 有两个 ClusterQueue (team-a-cq & team-b-cq) 在同一个 cohort, yaml 中没有设置 `borrowingLimit`
 
   ```
-  apiVersion: kueue.x-k8s.io/v1beta1
+  apiVersion: kueue.x-k8s.io/v1beta2
   kind: ClusterQueue
   metadata:
     name: team-a-cq
   spec:
-    cohort: all-teams
+    cohortName: all-teams
     resourceGroups:
       - coveredResources: ["cpu"]
         flavors:
@@ -265,7 +264,7 @@ Workload 是一个应用，它会运行到完成。它是 Kueue 中 admission �
 ### 1. 部署 ClusterQueue
   ```
   # cluster-queue.yaml
-  apiVersion: kueue.x-k8s.io/v1beta1
+  apiVersion: kueue.x-k8s.io/v1beta2
   kind: ClusterQueue
   metadata:
     name: "cluster-queue"
@@ -287,7 +286,7 @@ Workload 是一个应用，它会运行到完成。它是 Kueue 中 admission �
 ### 2. 部署 ResourceFlavor
   ```
   # test-flavor.yaml
-  apiVersion: kueue.x-k8s.io/v1beta1
+  apiVersion: kueue.x-k8s.io/v1beta2
   kind: ResourceFlavor
   metadata:
     name: "test-flavor"
@@ -298,7 +297,7 @@ Workload 是一个应用，它会运行到完成。它是 Kueue 中 admission �
 ### 3. 创建 LocalQueues
   ```
   # default-user-queue.yaml
-  apiVersion: kueue.x-k8s.io/v1beta1
+  apiVersion: kueue.x-k8s.io/v1beta2
   kind: LocalQueue
   metadata:
     namespace: "default"
